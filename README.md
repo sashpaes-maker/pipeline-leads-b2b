@@ -96,3 +96,11 @@ A automação responde ou escala antes de 15 minutos, enquanto o sistema e pelo 
 ## O que é simulado
 
 CRM (não há conexão com o HubSpot), provedores de enriquecimento, canais de envio e o tempo que cada pessoa leva para assumir. Pontos de prioridade e prazos são premissas a calibrar.
+
+## Uso de IA
+
+Este case foi feito com apoio do Claude, da Anthropic, usado nas etapas de pesquisa, código, SQL, testes, diagrama e redação dos textos.
+
+Defini as regras de negócio e as decisões, e revisei a entrega.
+
+Os dados são fictícios. O agente de triagem do script é outro uso de IA, explicado em "Agente de triagem".
