@@ -12,7 +12,7 @@ O agente de triagem também é simulado por padrão. Para usar um modelo real: p
 Ideia central: responder primeiro, enriquecer depois. O relógio do SLA é por evento
 e só para quando a mensagem sai ou quando uma pessoa assume.
 """
-import getpass, hashlib, hmac, json, os, random, shutil, smtplib, sqlite3, sys, tempfile, threading, time
+import getpass, hashlib, hmac, json, os, random, re, shutil, smtplib, sqlite3, sys, tempfile, threading, time
 from contextlib import contextmanager
 from email.message import EmailMessage
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -159,12 +159,12 @@ def receber(db, corpo):
     try:
         ev = json.loads(corpo)
         if not (isinstance(ev, dict) and isinstance(ev.get("id_evento"), str) and ev["id_evento"].strip()
-                and ev.get("canal") in CANAIS and all(isinstance(v, (str, bool, int, type(None))) for v in ev.values())):
+                and isinstance(ev.get("canal"), str) and ev["canal"] in CANAIS and all(isinstance(v, (str, bool, int, type(None))) for v in ev.values())):
             raise ValueError("campos inválidos")
-    except ValueError:
+        id_, texto = ev["id_evento"].strip(), json.dumps(ev, sort_keys=True, ensure_ascii=False)
+        hash_ = hashlib.sha256(texto.encode()).hexdigest()
+    except (ValueError, RecursionError):
         return 400, {"erro": "envie um JSON com id_evento e canal válidos"}
-    id_, texto = ev["id_evento"].strip(), json.dumps(ev, sort_keys=True, ensure_ascii=False)
-    hash_ = hashlib.sha256(texto.encode()).hexdigest()
     with transacao(db):
         novo = db.execute("INSERT OR IGNORE INTO eventos(id, corpo, hash, recebido_em) VALUES(?,?,?,?)",
                           (id_, texto, hash_, agora())).rowcount
@@ -182,13 +182,20 @@ def limpo(ev, campo):
     return str(ev.get(campo) or "").strip()
 
 
+def limpar_dominio(texto):
+    """https://www.Alfa.com.br/contato vira alfa.com.br. Sem isso, a mesma empresa entraria duas vezes."""
+    d = re.sub(r"^(https?://)?(www\.)?", "", texto.strip().lower())
+    d = re.split(r"[/?#:]", d)[0]
+    return d if re.fullmatch(r"[\w-]+(\.[\w-]+)+", d) and d not in EMAIL_PESSOAL else ""
+
+
 def identificar(db, ev):
     """Pessoa = email ou telefone. Empresa = domínio corporativo. Devolve (dominio, pessoa)."""
     email, fone = limpo(ev, "email").lower(), "".join(c for c in limpo(ev, "telefone") if c.isdigit())
-    do_email = email.rpartition("@")[2]
-    dominio = limpo(ev, "empresa_dominio").lower() or (do_email if do_email not in EMAIL_PESSOAL else "")
-    if dominio in EMAIL_PESSOAL:
-        dominio = ""
+    if not re.fullmatch(r"[^@\s]+@[\w-]+(\.[\w-]+)+", email):
+        email = ""                                          # email inválido vale como ausente: o sistema pergunta
+    # O domínio do email vale mais que o campo digitado, que pode estar errado e driblar um bloqueio.
+    dominio = limpar_dominio(email.rpartition("@")[2]) or limpar_dominio(limpo(ev, "empresa_dominio"))
     p = (email and um(db, "SELECT * FROM pessoas WHERE email=?", email)) or \
         (fone and um(db, "SELECT * FROM pessoas WHERE telefone=?", fone)) or None
     if p:
@@ -516,7 +523,7 @@ def vigiar(db):
     """Olha todo evento em aberto, mesmo que a triagem tenha quebrado."""
     for ev in db.execute("SELECT * FROM eventos WHERE resolvido_em IS NULL ORDER BY recebido_em").fetchall():
         idade, id_ = agora() - ev["recebido_em"], ev["id"]
-        dominio = ev["dominio"] or limpo(json.loads(ev["corpo"]), "empresa_dominio").lower()
+        dominio = ev["dominio"] or limpar_dominio(limpo(json.loads(ev["corpo"]), "empresa_dominio"))
         nivel = sum(idade >= d for d in (AVISO, SUBSTITUTO, NEUTRA, SLA))
         for degrau in range(ev["nivel"] + 1, nivel + 1):
             with transacao(db):
@@ -641,7 +648,10 @@ def servidor(caminho, porta, segredo=None):
             self.com_banco(saude) if self.path == "/saude" else self.responder(404, {"erro": "rota inexistente"})
 
         def do_POST(self):
-            tamanho = int(self.headers.get("Content-Length") or 0)
+            tamanho = self.headers.get("Content-Length") or "0"
+            tamanho = int(tamanho) if re.fullmatch(r"[0-9]{1,9}", tamanho) else -1
+            if tamanho < 0:
+                return self.responder(400, {"erro": "Content-Length inválido"})
             if tamanho > 65536:
                 return self.responder(413, {"erro": "corpo grande demais"})
             corpo = self.rfile.read(tamanho)

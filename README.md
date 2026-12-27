@@ -11,7 +11,7 @@ Caso prático com dados fictícios: receber leads de quatro canais, evitar dupli
 | SQL de reconciliação | [reconciliacao.sql](reconciliacao.sql) e [rodar_sql.py](rodar_sql.py) |
 | Nota executiva | [nota-executiva.md](nota-executiva.md) |
 
-Complementos: [resultados.md](resultados.md) traz os 20 leads, um a um, e a comparação entre CRM e planilha. [decisoes.md](decisoes.md) traz 15 decisões, com motivo, risco e alternativa descartada, e as fontes.
+Complementos: [resultados.md](resultados.md) traz os 20 leads, um a um, e a comparação entre CRM e planilha. [decisoes.md](decisoes.md) traz 14 decisões, com motivo, risco e alternativa descartada, e as fontes.
 
 ## Resumo
 
@@ -34,6 +34,8 @@ Complementos: [resultados.md](resultados.md) traz os 20 leads, um a um, e a comp
 O código precisa só de Python 3.7 ou mais novo, sem instalar pacotes. O agente real, opcional, pede Python 3.10 e um pacote. Os testes foram executados no Python 3.12. Sem Python no computador, cole o `pipeline.py` em uma célula do Google Colab e execute.
 
 ## Rodar
+
+No Mac ou no Linux, use `python3` no lugar de `python`.
 
 ```
 python pipeline.py demo       # os 20 eventos do caso, via webhook, em segundos

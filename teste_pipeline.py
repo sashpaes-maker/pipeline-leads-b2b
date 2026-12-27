@@ -140,6 +140,27 @@ class Enriquecimento(Base):
 
 
 class Triagem(Base):
+    def test_dominio_mal_escrito_nao_dribla_bloqueio(self):
+        for i, d in enumerate(("https://www.alfaexemplo.com.br/", "WWW.alfaexemplo.com.br", "outra-empresa.com.br")):
+            self.post(f"A{i}", email="ana@alfaexemplo.com.br", empresa_dominio=d)
+            self.post(f"M{i}", email="marcos@muexemplo.com.br", empresa_dominio=d)
+        self.post("W1", canal="WhatsApp", empresa_dominio="http://muexemplo.com.br/contato")
+        p.ciclo(self.db)
+        self.assertEqual({self.ev(f"A{i}")["acao"] for i in range(3)}, {"humano"})
+        self.assertEqual({self.ev(x)["acao"] for x in ("M0", "M1", "M2", "W1")}, {"humano_sem_mensagem"})
+        self.assertEqual(self.n("respostas"), 0)
+
+    def test_email_invalido_nao_vira_empresa(self):
+        for i, e in enumerate(("sem-arroba", "a@", "a@b", "@x.com", "a b@x.com")):
+            self.post(f"I{i}", email=e)
+        p.ciclo(self.db)
+        self.assertEqual({self.ev(f"I{i}")["acao"] for i in range(5)}, {"pedir_email"})
+        self.assertEqual((self.n("empresas"), self.n("pessoas")), (0, 0))
+
+    def test_entrada_estranha_recebe_400(self):
+        for corpo in ("{", "[]", "", '{"id_evento":"a","canal":["LP"]}', '{"id_evento":"a","canal":"LP","email":"\\ud800"}', "[" * 20000):
+            self.assertEqual(p.receber(self.db, corpo)[0], 400)
+
     def test_agente_fora_do_ar_ainda_responde(self):
         p.FALHAS["agente"] = {"X1"}
         self.post(email="a@novo.com"); p.ciclo(self.db)

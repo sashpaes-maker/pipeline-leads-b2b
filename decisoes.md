@@ -91,14 +91,7 @@
 - **Por que não diferente:** Não declarar: o número ficaria sem contexto.
 - **Limite ou risco:** Se forem anteriores, as 5 ausências no CRM podem ser só leads novos, não perda.
 
-## 14. Quem precisa de tela própria
-
-- **O que fiz:** Só quem opera o agente. Vendedor recebe tarefa e alerta no CRM, e a liderança vê um relatório no CRM.
-- **Por quê:** Falha do agente, erro 429 e sistema parado não aparecem no CRM. Para vendas e liderança, outra tela seria mais um lugar para consultar.
-- **Por que não diferente:** Uma tela para cada função: contraria a regra de trabalhar só no CRM.
-- **Limite ou risco:** O relatório da liderança depende de o tempo de resposta ser gravado no CRM.
-
-## 15. Regras do time
+## 14. Regras do time
 
 - **O que fiz:** O que não está no CRM não entra na meta. Contato só por canal conectado. Todo lead tem dono e próximo passo. Descarte exige motivo. Ninguém cria planilha paralela.
 - **Por quê:** Sem regra combinada, o time tende a voltar para a planilha.
